@@ -1,0 +1,114 @@
+# Default values for kafka.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+replicaCount: 1
+
+image:
+  registry: docker.io
+  repository: bitnami/kafka
+  pullPolicy: IfNotPresent
+  # Overrides the image tag whose default is the chart appVersion.
+  tag: "3.5.1"
+
+imagePullSecrets: []
+nameOverride: "kafka"
+fullnameOverride: "kafka"
+
+# Enable internal Zookeeper (1 replica)
+zookeeper:
+  enabled: false # We are using our own Zookeeper chart
+
+
+externalZookeeper:
+  hosts:
+    - zookeeper:2181/kafka-cluster1  # Kubernetes DNS for Zookeeper service
+
+persistence:
+  enabled: true
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 2Gi
+
+serviceAccount:
+  # Specifies whether a service account should be created
+  create: true
+  # Annotations to add to the service account
+  annotations: {}
+  # The name of the service account to use.
+  # If not set and create is true, a name is generated using the fullname template
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext: {}
+  # fsGroup: 2000
+
+securityContext: {}
+  # capabilities:
+  #   drop:
+  #   - ALL
+  # readOnlyRootFilesystem: true
+  # runAsNonRoot: true
+  # runAsUser: 1000
+
+service:
+  type: NodePort
+  ports:
+    - name: kafka
+      port: 9092
+      targetPort: 9092
+    - name: external
+      port: 9094
+      targetPort: 9094
+
+resources:
+  requests:
+    memory: 512Mi
+    cpu: 250m
+  limits:
+    memory: 1Gi
+    cpu: 500m
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 1
+  targetCPUUtilizationPercentage: 80
+  # targetMemoryUtilizationPercentage: 80
+
+# Disable ingress by default (fixes your nil pointer issue)
+ingress:
+  enabled: false
+  hostname: ""
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+config:
+  # Connect to external Zookeeper
+  KAFKA_CFG_ZOOKEEPER_CONNECT: zookeeper:2181/kafka-cluster1
+  KAFKA_CFG_LISTENERS: PLAINTEXT://:9092,EXTERNAL://:9094
+  KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+  KAFKA_CFG_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+  KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+  KAFKA_CFG_DEFAULT_REPLICATION_FACTOR: 1
+  KAFKA_CFG_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+  KAFKA_CFG_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+  KAFKA_CFG_TRANSACTION_STATE_LOG_MIN_ISR: 1
+  KAFKA_CFG_NUM_PARTITIONS: 3
+
+readinessProbe:
+  tcpSocket:
+    port: 9092
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  failureThreshold: 6
+
+livenessProbe:
+  tcpSocket:
+    port: 9092
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  failureThreshold: 6

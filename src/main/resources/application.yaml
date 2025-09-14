@@ -1,0 +1,15 @@
+server:
+  port: 9292
+
+
+spring:
+  kafka:
+    bootstrap-servers: kafka:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+  kafka-streams:
+    application-id: order-stream-processor
+    bootstrap-servers: kafka:9092
+    default-key-serde: org.apache.kafka.common.serialization.Serdes$StringSerde
+    default-value-serde: org.springframework.kafka.support.serializer.JsonSerde
